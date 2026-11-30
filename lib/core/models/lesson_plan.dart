@@ -1,5 +1,3 @@
-import 'plan_section_patch.dart';
-
 part 'plan_header.dart';
 part 'grade_block.dart';
 part 'flow_stage.dart';
@@ -238,9 +236,59 @@ class LessonPlan {
     LessonPlan source, {
     String? gradeLabel,
   }) {
-    return PlanSectionPatch(
-      this,
-    ).replaceSection(section, source, gradeLabel: gradeLabel);
+    switch (section) {
+      case PlanSection.intentions:
+        return copyWith(
+          sharedSubTheme: source.sharedSubTheme,
+          bothGradesObjective: source.bothGradesObjective,
+        );
+      case PlanSection.learningExperiences:
+        return copyWith(
+          learnerContext: source.learnerContext,
+          materials: source.materials,
+          flow: source.flow,
+        );
+      case PlanSection.assessment:
+        if (gradeLabel != null) {
+          final updatedAssessments = <GradeAssessment>[];
+          for (final a in assessments) {
+            if (a.gradeLabel == gradeLabel) {
+              final newAssessment = source.assessments.firstWhere(
+                (s) => s.gradeLabel == gradeLabel,
+                orElse: () => a,
+              );
+              updatedAssessments.add(newAssessment);
+            } else {
+              updatedAssessments.add(a);
+            }
+          }
+          return copyWith(assessments: updatedAssessments);
+        }
+        return copyWith(assessments: source.assessments);
+      case PlanSection.waysForward:
+        if (gradeLabel != null) {
+          final updatedWaysForward = <GradeWaysForward>[];
+          for (final w in waysForward) {
+            if (w.gradeLabel == gradeLabel) {
+              final newWaysForward = source.waysForward.firstWhere(
+                (s) => s.gradeLabel == gradeLabel,
+                orElse: () => w,
+              );
+              updatedWaysForward.add(newWaysForward);
+            } else {
+              updatedWaysForward.add(w);
+            }
+          }
+          return copyWith(waysForward: updatedWaysForward);
+        }
+        return copyWith(
+          waysForward: source.waysForward,
+          reflectionQuestions: source.reflectionQuestions,
+          notesNextSession: source.notesNextSession,
+        );
+      case PlanSection.header:
+        return this; // Header is not replaceable
+    }
   }
 }
 

@@ -51,14 +51,7 @@ class PlanRepository {
 
   /// Loads all saved plans with their metadata.
   Future<List<SavedPlanInfo>> getAllSavedPlans() async {
-    return _toSavedPlanInfo(await _db.getAllLessonPlans());
-  }
-
-  /// Watches saved plan metadata as plans are inserted, updated, or deleted.
-  Stream<List<SavedPlanInfo>> watchSavedPlans() =>
-      _db.select(_db.lessonPlans).watch().map(_toSavedPlanInfo);
-
-  List<SavedPlanInfo> _toSavedPlanInfo(List<LessonPlan> plans) {
+    final plans = await _db.getAllLessonPlans();
     return plans
         .map((plan) {
           final jsonStr = plan.ilawContent;

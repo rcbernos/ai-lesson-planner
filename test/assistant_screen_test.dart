@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ai_lesson_planner/features/assistant/assistant_screen.dart';
+import 'package:ai_lesson_planner/features/shell/app_shell.dart';
 import 'package:ai_lesson_planner/core/chat/chat_session.dart';
 import 'package:ai_lesson_planner/core/models/lesson_plan.dart' show PlanHeader;
 import 'package:ai_lesson_planner/core/generation/lesson_generator.dart'
     show GradeInput, OutputLanguage;
+import 'package:ai_lesson_planner/core/providers.dart';
 
 void main() {
   group('AssistantScreen', () {

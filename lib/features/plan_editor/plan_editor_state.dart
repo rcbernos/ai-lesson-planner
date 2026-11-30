@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:ai_lesson_planner/core/drafts/draft_store.dart';
 import 'package:ai_lesson_planner/core/models/lesson_plan.dart';
@@ -50,7 +49,7 @@ class PlanEditorNotifier extends StateNotifier<PlanEditorState?> {
   void load(LessonPlan plan, {int? savedId, bool dirty = false}) {
     final initialState = PlanEditorState(
       plan: plan,
-      issues: _validator.validate(plan),
+      issues: dirty ? _validator.validate(plan) : const [],
       dirty: dirty,
       savedId: savedId,
       canUndo: false,
@@ -64,16 +63,16 @@ class PlanEditorNotifier extends StateNotifier<PlanEditorState?> {
     if (current == null) return;
 
     final newPlan = change(current.plan);
-    if (identical(newPlan, current.plan) ||
-        jsonEncode(newPlan.toJson()) == jsonEncode(current.plan.toJson())) {
-      return;
-    }
     final newIssues = _validator.validate(newPlan);
 
-    if (_history.length >= _maxHistory) {
-      _history.removeAt(0);
+    // Push current state to history if it's different
+    if (!_isStateEqual(current.plan, newPlan) ||
+        !_listEqual(current.issues, newIssues)) {
+      if (_history.length >= _maxHistory) {
+        _history.removeAt(0);
+      }
+      _history.add(current);
     }
-    _history.add(current);
 
     _emit(
       PlanEditorState(
@@ -186,5 +185,17 @@ class PlanEditorNotifier extends StateNotifier<PlanEditorState?> {
       return;
     }
     _draftTimer = Timer(_draftDelay, () => unawaited(flushDraft()));
+  }
+
+  bool _isStateEqual(LessonPlan a, LessonPlan b) {
+    return a == b;
+  }
+
+  bool _listEqual<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }

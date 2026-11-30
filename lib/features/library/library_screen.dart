@@ -11,11 +11,11 @@ import 'package:ai_lesson_planner/services/database/plan_repository.dart'
     show SavedPlanInfo;
 
 /// Provider for the list of saved plans.
-final savedPlansProvider = StreamProvider.autoDispose<List<SavedPlanInfo>>((
+final savedPlansProvider = FutureProvider.autoDispose<List<SavedPlanInfo>>((
   ref,
 ) {
   final repository = ref.watch(planRepositoryProvider);
-  return repository.watchSavedPlans();
+  return repository.getAllSavedPlans();
 });
 
 /// Library screen displaying saved lesson plans.
@@ -90,6 +90,8 @@ class LibraryScreen extends ConsumerWidget {
               Navigator.of(context).pop();
               final repository = ref.read(planRepositoryProvider);
               await repository.deletePlan(planId);
+              // Trigger refresh by invalidating the provider
+              ref.invalidate(savedPlansProvider);
               if (context.mounted) {
                 ScaffoldMessenger.of(
                   context,

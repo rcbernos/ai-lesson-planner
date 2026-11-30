@@ -24,14 +24,10 @@ void main() {
       final plan = createSamplePlan();
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: const MaterialApp(
-            home: const Scaffold(
-              body: const SizedBox(
-                width: 800,
-                height: 800,
-                child: const PlanWorkspace(),
-              ),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SizedBox(width: 800, height: 800, child: PlanWorkspace()),
             ),
           ),
         ),
@@ -51,14 +47,11 @@ void main() {
       // No dirty chip initially
       expect(find.text('Unsaved changes'), findsNothing);
 
-      final theme = find.text(plan.sharedSubTheme);
-      await tester.ensureVisible(theme);
-      await tester.tap(theme);
+      // Simulate an edit through the editor state
+      container
+          .read(planEditorProvider.notifier)
+          .update((p) => p.copyWith(sharedSubTheme: 'Updated Theme'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Updated Theme');
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(find.text('Updated Theme'), findsOneWidget);
 
       // Dirty chip should appear
       expect(find.text('Unsaved changes'), findsOneWidget);
@@ -68,14 +61,10 @@ void main() {
       final plan = createSamplePlan();
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: const MaterialApp(
-            home: const Scaffold(
-              body: const SizedBox(
-                width: 800,
-                height: 800,
-                child: const PlanWorkspace(),
-              ),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SizedBox(width: 800, height: 800, child: PlanWorkspace()),
             ),
           ),
         ),
@@ -105,14 +94,10 @@ void main() {
       final plan = createSamplePlan();
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: const MaterialApp(
-            home: const Scaffold(
-              body: const SizedBox(
-                width: 800,
-                height: 800,
-                child: const PlanWorkspace(),
-              ),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SizedBox(width: 800, height: 800, child: PlanWorkspace()),
             ),
           ),
         ),
@@ -168,14 +153,10 @@ void main() {
       final plan = createSamplePlan();
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: const MaterialApp(
-            home: const Scaffold(
-              body: const SizedBox(
-                width: 800,
-                height: 800,
-                child: const PlanWorkspace(),
-              ),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SizedBox(width: 800, height: 800, child: PlanWorkspace()),
             ),
           ),
         ),

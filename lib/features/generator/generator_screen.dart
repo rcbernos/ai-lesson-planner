@@ -74,20 +74,16 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
   void _syncControllers(GeneratorFormState state) {
     if (_schoolCtrl.text != state.school) _schoolCtrl.text = state.school;
     if (_teacherCtrl.text != state.teacher) _teacherCtrl.text = state.teacher;
-    if (_learningAreaCtrl.text != state.learningArea) {
+    if (_learningAreaCtrl.text != state.learningArea)
       _learningAreaCtrl.text = state.learningArea;
-    }
     if (_dateCtrl.text != state.date) _dateCtrl.text = state.date;
     if (_termCtrl.text != state.term) _termCtrl.text = state.term;
-    if (_sessionsCtrl.text != state.sessions.toString()) {
+    if (_sessionsCtrl.text != state.sessions.toString())
       _sessionsCtrl.text = state.sessions.toString();
-    }
-    if (_minutesCtrl.text != state.sessionMinutes.toString()) {
+    if (_minutesCtrl.text != state.sessionMinutes.toString())
       _minutesCtrl.text = state.sessionMinutes.toString();
-    }
-    if (_sharedSubThemeCtrl.text != state.sharedSubTheme) {
+    if (_sharedSubThemeCtrl.text != state.sharedSubTheme)
       _sharedSubThemeCtrl.text = state.sharedSubTheme;
-    }
   }
 
   @override

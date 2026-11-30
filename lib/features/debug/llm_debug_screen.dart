@@ -2,6 +2,7 @@
 /// Only available in debug builds (kDebugMode guard).
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -34,7 +35,6 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
   String _output = '';
   bool _isLoading = false;
   bool _isModelLoaded = false;
-  bool _isGenerating = false;
   String? _modelPath;
   String? _modelSize;
   double _tokensPerSecond = 0;
@@ -54,26 +54,27 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
 
   Future<void> _checkModelStatus() async {
     final path = await ModelPaths.checkModelInstalled();
-    final size = await ModelPaths.getModelFileSize();
-    if (!mounted) return;
-    setState(() {
-      _modelPath = path;
-      _modelSize = size == null ? null : ModelPaths.formatFileSize(size);
-    });
+    if (path != null) {
+      final size = await ModelPaths.getModelFileSize();
+      if (size != null) {
+        setState(() {
+          _isModelLoaded = true;
+          _modelPath = path;
+          _modelSize = ModelPaths.formatFileSize(size);
+        });
+      }
+    }
   }
 
   Future<void> _loadModel() async {
-    setState(() {
-      _isLoading = true;
-      _isModelLoaded = false;
-    });
+    setState(() => _isLoading = true);
     try {
       final expectedPath = await ModelPaths.getExpectedModelPath();
       await _engine.load(
         ModelSpec(path: expectedPath, contextSize: 2048, threads: 4),
       );
-      if (!mounted) return;
       setState(() => _isModelLoaded = true);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Model loaded successfully')),
       );
@@ -88,43 +89,64 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
   }
 
   Future<void> _generate() async {
-    final prompt = _promptController.text.trim();
-    if (!_isModelLoaded || _isGenerating || prompt.isEmpty) return;
+    if (!_isModelLoaded) return;
 
     setState(() {
-      _isGenerating = true;
       _output = '';
       _tokensPerSecond = 0;
     });
 
     final stopwatch = Stopwatch()..start();
-    var tokenCount = 0;
+    int tokenCount = 0;
+    final completer = Completer<void>();
+
+    final messages = [ChatMsg(role: 'user', content: _promptController.text)];
+
+    final params = GenParams(temperature: 0.3, maxTokens: 512, stop: []);
+
+    final sub = _engine
+        .complete(messages, params)
+        .listen(
+          (token) {
+            tokenCount++;
+            setState(() => _output += token);
+          },
+          onError: (e) {
+            if (!completer.isCompleted) {
+              completer.completeError(e);
+            }
+          },
+          onDone: () {
+            if (!completer.isCompleted) {
+              completer.complete();
+            }
+          },
+        );
+
     try {
-      await for (final token in _engine.complete([
-        ChatMsg(role: 'user', content: prompt),
-      ], GenParams(temperature: 0.3, maxTokens: 512))) {
-        if (!mounted) break;
-        tokenCount++;
-        setState(() => _output += token);
-      }
+      await completer.future;
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Generation failed: $e')));
+      // Generation error - already shown in stream
     } finally {
       stopwatch.stop();
-      if (mounted) {
-        setState(() {
-          _isGenerating = false;
-          _tokensPerSecond =
-              tokenCount / max(1, stopwatch.elapsedMilliseconds / 1000);
-        });
-      }
+      sub.cancel();
+
+      final elapsedSeconds = stopwatch.elapsed.inMilliseconds / 1000.0;
+      _tokensPerSecond = tokenCount / max(1, elapsedSeconds);
+
+      await _engine.unload();
+      setState(() {
+        _isModelLoaded = false;
+      });
     }
   }
 
-  Future<void> _cancelGeneration() => _engine.cancel();
+  Future<void> _cancelGeneration() async {
+    await _engine.cancel();
+    setState(() {
+      _isModelLoaded = false;
+    });
+  }
 
   Future<void> _downloadModel() async {
     final downloader = ModelDownloader();
@@ -154,7 +176,6 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
 
         // Check model status
         await _checkModelStatus();
-        if (!mounted) break;
         Navigator.of(context).pop();
         break;
       }
@@ -181,7 +202,7 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
       allowedExtensions: allowedExtensions,
     );
 
-    if (!mounted || result.isEmpty) {
+    if (result.isEmpty) {
       // User cancelled the picker
       return;
     }
@@ -225,7 +246,6 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
 
     // Get destination path
     final destPath = await ModelPaths.getExpectedModelPath();
-    if (!mounted) return;
 
     // Show loading indicator during copy
     showDialog(
@@ -247,14 +267,13 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
     );
 
     try {
-      if (_isModelLoaded) {
-        await _engine.unload();
-        if (!mounted) return;
-        setState(() => _isModelLoaded = false);
-      }
+      // Copy the file to app-private storage
       await file.copy(destPath);
 
-      if (!mounted) return;
+      if (!mounted) {
+        Navigator.of(context).pop(); // Dismiss loading dialog
+        return;
+      }
       Navigator.of(context).pop(); // Dismiss loading dialog
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -287,7 +306,7 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
       appBar: AppBar(
         title: const Text('LLM Debug'),
         actions: [
-          if (_isGenerating)
+          if (_isModelLoaded)
             IconButton(
               icon: const Icon(Icons.cancel),
               tooltip: 'Cancel generation',
@@ -320,8 +339,6 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
                           Text(
                             _isModelLoaded
                                 ? 'Model Loaded'
-                                : _modelPath != null
-                                ? 'Model installed. Click Load Model.'
                                 : 'No model found. Import via file_picker.',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
@@ -377,10 +394,7 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed:
-                        (_isLoading || _isGenerating || _modelPath == null)
-                        ? null
-                        : _loadModel,
+                    onPressed: _isLoading ? null : _loadModel,
                     icon: const Icon(Icons.upload_file),
                     label: const Text('Load Model'),
                   ),
@@ -392,9 +406,7 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: (_isLoading || _isGenerating)
-                        ? null
-                        : _importModel,
+                    onPressed: _isLoading ? null : _importModel,
                     icon: const Icon(Icons.file_copy),
                     label: const Text('Import Model File'),
                   ),
@@ -406,7 +418,7 @@ class _LlmDebugScreenState extends State<LlmDebugScreen> {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: (_isModelLoaded && !_isGenerating && !_isLoading)
+                    onPressed: (_isModelLoaded && _output.isEmpty)
                         ? _generate
                         : null,
                     icon: const Icon(Icons.play_arrow),

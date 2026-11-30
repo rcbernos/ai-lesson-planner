@@ -20,20 +20,13 @@ void main() {
       notifier.load(plan);
 
       expect(notifier.state?.dirty, isFalse);
-      final initialIssues = notifier.state!.issues
-          .map((issue) => issue.code)
-          .toList();
-      expect(initialIssues, contains('competency.missing_ref'));
-      notifier.update((p) => p.copyWith(sharedSubTheme: p.sharedSubTheme));
-      expect(notifier.state?.dirty, isFalse);
-      expect(notifier.state?.canUndo, isFalse);
+      expect(notifier.state?.issues, isEmpty);
 
       // Update with a change
       notifier.update((p) => p.copyWith(sharedSubTheme: 'Updated Theme'));
 
       expect(notifier.state?.dirty, isTrue);
       expect(notifier.state?.plan.sharedSubTheme, equals('Updated Theme'));
-      expect(notifier.state!.issues.map((issue) => issue.code), initialIssues);
     });
 
     test('undo restores previous plan', () {

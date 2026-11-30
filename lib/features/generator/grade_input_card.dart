@@ -106,7 +106,7 @@ class _GradeInputCardState extends ConsumerState<GradeInputCard> {
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
                 borderRadius: BorderRadius.circular(8),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: Theme.of(context).colorScheme.surfaceVariant,
               ),
               child: DropdownButtonFormField<String>(
                 initialValue: _gradeLabel,
@@ -150,7 +150,7 @@ class _GradeInputCardState extends ConsumerState<GradeInputCard> {
                         color: Theme.of(context).colorScheme.outlineVariant,
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(context).colorScheme.surfaceVariant,
                     ),
                     child: TextFormField(
                       controller: _maleController,
@@ -175,7 +175,7 @@ class _GradeInputCardState extends ConsumerState<GradeInputCard> {
                         color: Theme.of(context).colorScheme.outlineVariant,
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(context).colorScheme.surfaceVariant,
                     ),
                     child: TextFormField(
                       controller: _femaleController,

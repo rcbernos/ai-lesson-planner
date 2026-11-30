@@ -59,12 +59,7 @@ extension PlanSectionPatch on LessonPlan {
 
     return copyWith(
       grades: newGrades,
-      sharedSubTheme: gradeLabel == null
-          ? source.sharedSubTheme
-          : sharedSubTheme,
-      bothGradesObjective: gradeLabel == null
-          ? source.bothGradesObjective
-          : bothGradesObjective,
+      bothGradesObjective: source.bothGradesObjective,
     );
   }
 
@@ -223,28 +218,32 @@ extension PlanSectionPatch on LessonPlan {
         notesNextSession: source.notesNextSession,
       );
     }
-    final replacement = source.waysForward
-        .where((row) => row.gradeLabel == gradeLabel)
-        .firstOrNull;
-    final newWaysForward = [...waysForward];
-    if (replacement != null) {
-      final index = newWaysForward.indexWhere(
-        (row) => row.gradeLabel == gradeLabel,
-      );
-      if (index == -1) {
-        newWaysForward.add(replacement);
-      } else {
-        newWaysForward[index] = replacement;
+    // Grade slice: keep whole-class reflection questions, replace grade-specific ones
+    final sourceByLabel = {for (final w in source.waysForward) w.gradeLabel: w};
+    final newWaysForward = grades.map((g) {
+      final wf = sourceByLabel[g.gradeLabel];
+      if (wf != null) {
+        return GradeWaysForward(
+          gradeLabel: wf.gradeLabel,
+          remediation: wf.remediation,
+          enrichment: wf.enrichment,
+        );
       }
-    }
-    final newQuestions = [
-      ...reflectionQuestions.where(
-        (question) => question.gradeLabel != gradeLabel,
-      ),
-      ...source.reflectionQuestions.where(
-        (question) => question.gradeLabel == gradeLabel,
-      ),
-    ];
+      // Keep existing if source lacks this grade
+      return GradeWaysForward(
+        gradeLabel: g.gradeLabel,
+        remediation: '',
+        enrichment: '',
+      );
+    }).toList();
+    // Keep whole-class questions from this, add source's questions for the grade
+    final wholeClassQuestions = reflectionQuestions
+        .where((q) => q.gradeLabel == null)
+        .toList();
+    final sourceGradeQuestions = source.reflectionQuestions
+        .where((q) => q.gradeLabel == gradeLabel)
+        .toList();
+    final newQuestions = [...wholeClassQuestions, ...sourceGradeQuestions];
     return copyWith(
       waysForward: newWaysForward,
       reflectionQuestions: newQuestions,

@@ -1,4 +1,5 @@
 import 'package:ai_lesson_planner/core/models/lesson_plan.dart';
+import 'package:ai_lesson_planner/core/models/plan_section_patch.dart';
 import 'package:test/test.dart';
 
 import 'fixtures/sample_plan.dart';

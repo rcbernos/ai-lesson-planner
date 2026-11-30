@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ai_lesson_planner/core/models/lesson_plan.dart';
 import 'package:ai_lesson_planner/core/providers.dart';
 import 'flow_table.dart';
-import 'cell_edit_dialog.dart';
 import 'plan_sections.dart'; // for PlanChange typedef
 import 'header_table.dart' as header;
 import 'assessment_tables.dart'; // AssessmentTables, WaysForwardTables
@@ -115,30 +114,11 @@ class IlawPlanView extends ConsumerWidget {
             onChange: onChange,
           ),
           _banner(context, ref, PlanSection.assessment),
-          if (onChange == null)
-            AssessmentTables(assessments: visibleAssessments)
-          else
-            AssessmentSection(
-              plan: plan,
-              onChange: onChange,
-              selectedGrade: selectedGrade,
-            ),
+          AssessmentTables(assessments: visibleAssessments),
           _banner(context, ref, PlanSection.waysForward),
-          if (onChange == null)
-            WaysForwardTables(waysForward: visibleWaysForward)
-          else
-            WaysForwardSection(
-              plan: plan,
-              onChange: onChange,
-              selectedGrade: selectedGrade,
-            ),
-          _reflectionSection(context, selectedGrade),
-          if (onChange == null)
-            _footer()
-          else ...[
-            NotesSection(plan: plan, onChange: onChange),
-            FooterSection(plan: plan, onChange: onChange),
-          ],
+          WaysForwardTables(waysForward: visibleWaysForward),
+          _reflectionSection(selectedGrade),
+          _footer(),
         ],
       ),
     );
@@ -232,12 +212,8 @@ class IlawPlanView extends ConsumerWidget {
                   ),
                 ),
               ),
-            _editableText(
-              context,
-              'Shared sub-theme',
+            Text(
               plan.sharedSubTheme,
-              (text) =>
-                  (current) => current.copyWith(sharedSubTheme: text),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -245,12 +221,8 @@ class IlawPlanView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            _editableText(
-              context,
-              'Shared objective',
+            Text(
               plan.bothGradesObjective,
-              (text) =>
-                  (current) => current.copyWith(bothGradesObjective: text),
               style: TextStyle(fontSize: 14, color: textColor),
             ),
             const SizedBox(height: 8),
@@ -345,27 +317,7 @@ class IlawPlanView extends ConsumerWidget {
                       for (final grade in filteredGrades)
                         Padding(
                           padding: const EdgeInsets.all(8.0),
-                          child: _editableText(
-                            context,
-                            'Objectives for ${grade.gradeLabel}',
-                            grade.objectives.join('\n'),
-                            (text) =>
-                                (current) => current.copyWith(
-                                  grades: [
-                                    for (final item in current.grades)
-                                      if (item.gradeLabel == grade.gradeLabel)
-                                        item.copyWith(
-                                          objectives: text
-                                              .split('\n')
-                                              .map((line) => line.trim())
-                                              .where((line) => line.isNotEmpty)
-                                              .toList(),
-                                        )
-                                      else
-                                        item,
-                                  ],
-                                ),
-                          ),
+                          child: Text(grade.objectives.join(', ')),
                         ),
                     ],
                   ),
@@ -378,14 +330,16 @@ class IlawPlanView extends ConsumerWidget {
     );
   }
 
-  Widget _reflectionSection(BuildContext context, String? selectedGrade) {
+  Widget _reflectionSection(String? selectedGrade) {
     // Whole-class questions (gradeLabel == null) always show.
-    final questions = plan.reflectionQuestions.indexed.where((entry) {
-      final label = entry.$2.gradeLabel;
-      return label == null ||
-          (grades.contains(label) &&
-              (selectedGrade == null || label == selectedGrade));
-    }).toList();
+    final questions = plan.reflectionQuestions
+        .where(
+          (q) =>
+              selectedGrade == null ||
+              q.gradeLabel == null ||
+              q.gradeLabel == selectedGrade,
+        )
+        .toList();
     if (questions.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -397,7 +351,7 @@ class IlawPlanView extends ConsumerWidget {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        for (final (index, q) in questions)
+        for (final q in questions)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
@@ -410,50 +364,11 @@ class IlawPlanView extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                Expanded(
-                  flex: 3,
-                  child: _editableText(
-                    context,
-                    'Reflection question',
-                    q.text,
-                    (text) =>
-                        (current) => current.copyWith(
-                          reflectionQuestions: [
-                            for (final (i, question)
-                                in current.reflectionQuestions.indexed)
-                              if (i == index)
-                                question.copyWith(text: text)
-                              else
-                                question,
-                          ],
-                        ),
-                  ),
-                ),
+                Expanded(flex: 3, child: Text(q.text)),
               ],
             ),
           ),
       ],
-    );
-  }
-
-  Widget _editableText(
-    BuildContext context,
-    String title,
-    String text,
-    LessonPlan Function(LessonPlan) Function(String) update, {
-    TextStyle? style,
-  }) {
-    if (onChange == null) return Text(text, style: style);
-    return TextButton(
-      onPressed: () async {
-        final result = await showCellEditDialog(
-          context,
-          title: title,
-          initial: text,
-        );
-        if (result != null && context.mounted) onChange!(update(result));
-      },
-      child: Text(text.isEmpty ? 'Edit $title' : text, style: style),
     );
   }
 

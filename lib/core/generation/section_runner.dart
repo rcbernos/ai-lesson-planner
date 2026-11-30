@@ -2,7 +2,6 @@
 library;
 
 import 'dart:convert';
-
 import 'package:ai_lesson_planner/core/generation/lesson_generator.dart';
 
 /// Builds the shared system block for all prompts.
@@ -18,19 +17,6 @@ String buildSystemBlock({
       'Model: $multigradeModel';
 }
 
-String _lessonInputs(GenerationRequest request) => jsonEncode({
-  'learningArea': request.header.learningArea,
-  'sharedSubTheme': request.sharedSubTheme,
-  'grades': [
-    for (final grade in request.grades)
-      {
-        'gradeLabel': grade.gradeLabel,
-        'subTheme': grade.subTheme,
-        'competency': grade.competency,
-      },
-  ],
-});
-
 /// Builds the Intentions section prompt.
 String buildIntentionsPrompt(GenerationRequest request) {
   final labels = request.grades.map((g) => g.gradeLabel).toList();
@@ -39,7 +25,7 @@ String buildIntentionsPrompt(GenerationRequest request) {
     gradeLabels: labels,
     multigradeModel: request.header.multigradeModel,
   );
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate Intentions:\n'
       '- sharedSubTheme: one phrase\n'
       '- grades: subTheme, objectives (1-2 each), bothGradesObjective\n'
@@ -55,7 +41,7 @@ String buildLearnerContextPrompt(GenerationRequest request) {
     gradeLabels: labels,
     multigradeModel: request.header.multigradeModel,
   );
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate learnerContext: 1-2 paragraphs about learners in ${labels.join(', ')}. '
       'Return JSON: {"learnerContext": "text"}';
 }
@@ -68,7 +54,7 @@ String buildMaterialsPrompt(GenerationRequest request) {
     gradeLabels: labels,
     multigradeModel: request.header.multigradeModel,
   );
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate materials: items 3-6 classroom low-resource items, references 2-4 DepEd sources. '
       'Return JSON: {"materials": {"items": [...], "references": [...]}}';
 }
@@ -82,12 +68,11 @@ String buildFlowPrompt(GenerationRequest request) {
     gradeLabels: labels,
     multigradeModel: request.header.multigradeModel,
   );
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate flow: $minutes minutes total, 5-7 rows. '
       'First=Whole-Class Motivation, Last=Whole-Class Wrap-Up. '
-      'Use grade labels as keys and zero-based competency indices. '
       'Return JSON: {"flow": [{"minutes": n, "stage": "...", "wholeClass": true/false, '
-      '"wholeClassActivity": "...", "activityByGrade": {...}, "competencyIndexByGrade": {...}}]}';
+      '"wholeClassActivity": "...", "activityByGrade": {...}}]}';
 }
 
 /// Builds a retry prompt with validation issues.
@@ -149,7 +134,7 @@ String buildAssessmentPrompt(GenerationRequest request) {
       .map((e) => '${e.key}: ${e.value} competencies')
       .join(', ');
 
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate Assessment section for ${request.header.sessionMinutes} minute session. '
       'Each grade needs: formative assessment (observation/participation), exit task (written), success criteria. '
       'Include competencyIndex (0-based index into competencies list, or null if no competencies). '
@@ -178,41 +163,10 @@ String buildWaysForwardPrompt(GenerationRequest request) {
     multigradeModel: request.header.multigradeModel,
   );
 
-  return '$block\nLesson inputs: ${_lessonInputs(request)}\n'
+  return '$block\n'
       'Generate Ways Forward section with remediation and enrichment for each grade, '
       'reflection questions (one per grade plus one whole-class), and notes for next session. '
-      'Remediation: a concrete support activity for struggling learners. Enrichment: a different challenge for learners who are ready. Do not copy the competency text. '
+      'Remediation: what to do if students struggle. Enrichment: what to do for early finishers. '
       'Return JSON: {"waysForward": [{"gradeLabel": "...", "remediation": "...", "enrichment": "..."}], '
       '"reflectionQuestions": [{"gradeLabel": "...", "text": "..."}], "notesNextSession": "..."}';
-}
-
-String buildStageActivitiesPrompt(
-  GenerationRequest request, {
-  required String stage,
-  required int minutes,
-  required bool wholeClass,
-}) {
-  final language = request.language == OutputLanguage.filipino
-      ? 'Filipino'
-      : 'English';
-  final gradeInputs = request.grades
-      .map(
-        (grade) =>
-            '${grade.gradeLabel}: ${grade.subTheme}; '
-            'competency: ${grade.competency}',
-      )
-      .join('\n');
-  final count = wholeClass ? 1 : request.grades.length;
-  final audience = wholeClass
-      ? 'one activity for the whole class'
-      : 'one activity per grade, in the order listed';
-  return 'Write $audience in $language. '
-      'Use one short, complete sentence ending with a period per activity. '
-      'Describe what the teacher or learners do. '
-      'Use the lesson topic and competencies below.\n'
-      'Subject: ${request.header.learningArea}\n'
-      'Topic: ${request.sharedSubTheme}\n'
-      'Stage: $stage ($minutes minutes)\n'
-      '$gradeInputs\n'
-      'Return a JSON object whose activities field is a list of $count strings.';
 }

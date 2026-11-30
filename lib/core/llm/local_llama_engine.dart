@@ -29,7 +29,6 @@ class LocalLlamaEngine implements LlmEngine {
 
   /// Subscription for the current generation, used for cancellation.
   StreamSubscription<LlamaCompletionChunk>? _currentSubscription;
-  StreamController<String>? _currentOutput;
 
   void _emitState(EngineState newState) {
     _currentState = newState;
@@ -54,7 +53,8 @@ class LocalLlamaEngine implements LlmEngine {
     } catch (e, stack) {
       _emitState(EngineState.error);
       _engine = null;
-      Error.throwWithStackTrace(
+      // Emit error through state stream
+      _stateController.addError(
         EngineException('Failed to load model: $e'),
         stack,
       );
@@ -94,7 +94,6 @@ class LocalLlamaEngine implements LlmEngine {
       maxTokens: params.maxTokens,
       stopSequences: params.stop,
       seed: params.seed,
-      grammar: params.grammar,
     );
 
     final controller = StreamController<String>();
@@ -125,7 +124,6 @@ class LocalLlamaEngine implements LlmEngine {
 
     // Store subscription for cancellation tracking
     _currentSubscription = sub;
-    _currentOutput = controller;
 
     return controller.stream;
   }
@@ -140,24 +138,18 @@ class LocalLlamaEngine implements LlmEngine {
   }
 
   @override
-  Future<void> cancel() async {
-    final subscription = _currentSubscription;
-    final output = _currentOutput;
-    _currentSubscription = null;
-    _currentOutput = null;
-    if (subscription == null || output == null || output.isClosed) return;
-
+  Future<void> cancel() {
+    // Cancel the current subscription
+    _currentSubscription?.cancel();
+    // Cancel generation in the engine
     _engine?.cancelGeneration();
-    await subscription.cancel();
-    if (!output.isClosed) {
-      unawaited(output.close());
-    }
+    _currentSubscription = null;
     _emitState(EngineState.ready);
+    return Future.value();
   }
 
   @override
   Future<void> unload() async {
-    await cancel();
     if (_engine != null) {
       await _engine!.unloadModel();
       _engine = null;

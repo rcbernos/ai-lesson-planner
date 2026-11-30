@@ -419,12 +419,10 @@ class AssessmentSection extends StatelessWidget {
     super.key,
     required this.plan,
     this.onChange,
-    this.selectedGrade,
     this.onRegenerate,
   });
   final LessonPlan plan;
   final PlanChange? onChange;
-  final String? selectedGrade;
   final RegenCallback? onRegenerate;
 
   @override
@@ -479,9 +477,7 @@ class AssessmentSection extends StatelessWidget {
               ), // Header for refresh column
             ],
           ),
-          for (final a in plan.assessments)
-            if (selectedGrade == null || a.gradeLabel == selectedGrade)
-              _assessmentRow(context, a, canEdit),
+          for (final a in plan.assessments) _assessmentRow(context, a, canEdit),
         ],
       ),
     );
@@ -549,7 +545,7 @@ class AssessmentSection extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(8),
           color: canEdit ? Theme.of(context).hoverColor : null,
-          child: Text(canEdit && value.isEmpty ? 'Click to edit' : value),
+          child: Text(value),
         ),
       ),
     );
@@ -557,9 +553,7 @@ class AssessmentSection extends StatelessWidget {
 
   void _updateAssessment(String field, String gradeLabel, String value) {
     if (onChange == null) return;
-    final idx = plan.assessments.indexWhere(
-      (row) => row.gradeLabel == gradeLabel,
-    );
+    final idx = plan.grades.indexWhere((g) => g.gradeLabel == gradeLabel);
     if (idx < 0 || idx >= plan.assessments.length) return;
     final current = plan.assessments[idx];
     final updated = switch (field) {
@@ -612,12 +606,10 @@ class WaysForwardSection extends StatelessWidget {
     super.key,
     required this.plan,
     this.onChange,
-    this.selectedGrade,
     this.onRegenerate,
   });
   final LessonPlan plan;
   final PlanChange? onChange;
-  final String? selectedGrade;
   final RegenCallback? onRegenerate;
 
   @override
@@ -664,9 +656,7 @@ class WaysForwardSection extends StatelessWidget {
               ), // Header for refresh column
             ],
           ),
-          for (final w in plan.waysForward)
-            if (selectedGrade == null || w.gradeLabel == selectedGrade)
-              _waysRow(context, w, canEdit),
+          for (final w in plan.waysForward) _waysRow(context, w, canEdit),
         ],
       ),
     );
@@ -724,7 +714,7 @@ class WaysForwardSection extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(8),
           color: canEdit ? Theme.of(context).hoverColor : null,
-          child: Text(canEdit && value.isEmpty ? 'Click to edit' : value),
+          child: Text(value),
         ),
       ),
     );
@@ -732,9 +722,7 @@ class WaysForwardSection extends StatelessWidget {
 
   void _updateWays(String field, String gradeLabel, String value) {
     if (onChange == null) return;
-    final idx = plan.waysForward.indexWhere(
-      (row) => row.gradeLabel == gradeLabel,
-    );
+    final idx = plan.grades.indexWhere((g) => g.gradeLabel == gradeLabel);
     if (idx < 0 || idx >= plan.waysForward.length) return;
     final current = plan.waysForward[idx];
     final updated = switch (field) {
@@ -879,9 +867,8 @@ class LearningExperienceSectionWidget extends StatelessWidget {
                     initial: plan.learnerContext,
                     maxLines: 8,
                   );
-                  if (r != null && onChange != null) {
+                  if (r != null && onChange != null)
                     onChange!((p) => p.copyWith(learnerContext: r));
-                  }
                 }
               : null,
           child: MouseRegion(
@@ -1043,9 +1030,8 @@ class NotesSection extends StatelessWidget {
                       initial: plan.notesNextSession,
                       maxLines: 10,
                     );
-                    if (r != null && onChange != null) {
+                    if (r != null && onChange != null)
                       onChange!((p) => p.copyWith(notesNextSession: r));
-                    }
                   }
                 : null,
             child: MouseRegion(

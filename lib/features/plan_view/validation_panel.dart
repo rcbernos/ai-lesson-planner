@@ -30,32 +30,39 @@ class ValidationPanelContent extends StatelessWidget {
     final warningCount = issues
         .where((i) => i.severity == IssueSeverity.warning)
         .length;
-    final colors = Theme.of(context).colorScheme;
-    final hasIssues = issues.isNotEmpty;
-    final icon = Icon(
-      errorCount > 0
-          ? Icons.error_outline
-          : hasIssues
-          ? Icons.warning_amber_rounded
-          : Icons.check_circle_outline,
-      color: errorCount > 0 ? colors.error : colors.onSurfaceVariant,
-    );
-    final summary = [
-      if (errorCount > 0) '$errorCount ${errorCount == 1 ? 'error' : 'errors'}',
-      if (warningCount > 0)
-        '$warningCount ${warningCount == 1 ? 'warning' : 'warnings'}',
-    ].join(', ');
+    final hasIssues = errorCount > 0 || warningCount > 0;
+    final theme = Theme.of(context);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: hasIssues
-          ? ExpansionTile(
-              leading: icon,
-              title: const Text('Review plan'),
-              subtitle: Text(summary),
-              children: [_buildIssuesList(context)],
-            )
-          : ListTile(leading: icon, title: const Text('No problems found')),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(
+                hasIssues ? Icons.error : Icons.check_circle,
+                color: hasIssues
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              title: Text(
+                hasIssues
+                    ? '$errorCount error(s), $warningCount warning(s)'
+                    : 'No problems found',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: hasIssues
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            _buildIssuesList(context),
+          ],
+        ),
+      ),
     );
   }
 
@@ -78,6 +85,7 @@ class ValidationPanelContent extends StatelessWidget {
         return Card(
           margin: const EdgeInsets.symmetric(horizontal: 8),
           child: ExpansionTile(
+            initiallyExpanded: true,
             title: Text(
               section.eventName,
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -95,6 +103,13 @@ class ValidationPanelContent extends StatelessWidget {
                           : theme.colorScheme.onSurfaceVariant,
                     ),
                     title: Text(issue.message),
+                    subtitle: Text(
+                      _humanPath(issue.path),
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 )
                 .toList(),
@@ -103,4 +118,6 @@ class ValidationPanelContent extends StatelessWidget {
       }).toList(),
     );
   }
+
+  String _humanPath(String path) => path;
 }

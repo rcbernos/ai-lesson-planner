@@ -162,10 +162,10 @@ class _AppShellState extends ConsumerState<AppShell>
         onDestinationSelected: _onItemTapped,
         indicatorColor: Theme.of(
           context,
-        ).colorScheme.primaryContainer.withValues(alpha: 0.3),
+        ).colorScheme.primaryContainer.withOpacity(0.3),
         backgroundColor: Theme.of(
           context,
-        ).colorScheme.surface.withValues(alpha: 0.95),
+        ).colorScheme.surface.withOpacity(0.95),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.library_books_rounded),

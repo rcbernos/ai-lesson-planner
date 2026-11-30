@@ -2,7 +2,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ai_lesson_planner/core/models/lesson_plan.dart';
 import 'package:ai_lesson_planner/features/plan_view/ilaw_plan_view.dart';
@@ -93,20 +92,16 @@ void main() {
       double height,
       LessonPlan plan,
     ) async {
-      tester.view.physicalSize = Size(width, height);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.binding.window.physicalSizeTestValue = Size(width, height);
+      tester.binding.window.devicePixelRatioTestValue = 1.0;
 
       await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(
-              body: SizedBox(
-                width: width,
-                height: height,
-                child: IlawPlanView(plan: plan),
-              ),
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              height: height,
+              child: IlawPlanView(plan: plan),
             ),
           ),
         ),
